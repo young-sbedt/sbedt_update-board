@@ -1,0 +1,795 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SBEDT Update Board</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@400;500&display=swap');
+
+:root{
+  --bg: #F5F8F6;
+  --surface: #FFFFFF;
+  --ink: #1F2B24;
+  --sage: #6E9280;
+  --sage-deep: #4C6858;
+  --peach: #E8A98C;
+  --glass: #D9E6DF;
+  --muted: #7C8983;
+}
+
+*{ box-sizing:border-box; }
+html{ scroll-behavior:smooth; }
+body{
+  margin:0;
+  color:var(--ink);
+  font-family:'Inter',sans-serif;
+  line-height:1.5;
+  -webkit-font-smoothing:antialiased;
+  background:var(--bg);
+}
+
+::selection{ background:var(--peach); color:#fff; }
+
+a{ color:var(--sage-deep); }
+
+.wrap{ max-width:880px; margin:0 auto; padding:56px 24px 96px; }
+
+/* ---------- header ---------- */
+header{
+  margin-bottom:56px;
+  padding:28px 28px 36px;
+  border-radius:20px;
+  background:var(--bg);
+  position:relative;
+  z-index:1;
+}
+@media (max-width:560px){ header{ padding:22px 20px 28px; } }
+.eyebrow{
+  font-family:'IBM Plex Mono',monospace;
+  font-size:12px;
+  letter-spacing:.14em;
+  text-transform:uppercase;
+  color:var(--sage-deep);
+  display:flex; justify-content:space-between; align-items:center;
+  margin-bottom:18px;
+}
+.logo{ height:26px; width:auto; display:block; }
+.eyebrow-right{ display:flex; align-items:center; gap:10px; text-transform:none; letter-spacing:normal; }
+.lock-btn{
+  font-family:'IBM Plex Mono',monospace;
+  font-size:11px;
+  background:transparent;
+  border:1px solid var(--glass);
+  color:var(--sage-deep);
+  border-radius:14px;
+  padding:4px 10px;
+  cursor:pointer;
+}
+.lock-btn:hover{ border-color:var(--sage); color:var(--ink); }
+.lock-btn.is-unlocked{ background:var(--sage); color:#fff; border-color:var(--sage); }
+.pin-row{ display:none; gap:6px; align-items:center; }
+.pin-row.is-open{ display:flex; }
+.pin-row input{
+  font-family:'IBM Plex Mono',monospace;
+  font-size:12px;
+  padding:5px 8px;
+  border:1px solid var(--glass);
+  border-radius:8px;
+  width:96px;
+}
+
+/* ---- edit-mode gating: hidden unless unlocked ---- */
+.edit-only{ display:none !important; }
+body.is-editing .edit-only{ display:inline-flex !important; }
+.drop-form, .agenda-form{ display:none; }
+body.is-editing .drop-form{ display:grid; }
+body.is-editing .agenda-form{ display:flex; }
+.jar-edit{ display:none; margin-top:14px; flex-direction:column; gap:8px; }
+body.is-editing .jar-edit{ display:flex; }
+.jar-edit input{
+  font-family:'Inter',sans-serif; font-size:13px;
+  padding:8px 10px; border:1px solid var(--glass); border-radius:8px;
+}
+#boardTitle{ cursor:default; }
+body.is-editing #boardTitle{ cursor:text; }
+h1{
+  font-family:'Inter',sans-serif;
+  font-weight:800;
+  letter-spacing:-.01em;
+  font-size:clamp(32px,5vw,50px);
+  line-height:1.08;
+  margin:0 0 14px;
+  outline:none;
+  cursor:text;
+  border-bottom:1px dashed transparent;
+}
+h1:hover, h1:focus{ border-bottom-color:var(--glass); }
+.tagline{
+  font-size:16px;
+  line-height:1.5;
+  color:var(--muted);
+  max-width:640px;
+  margin:0;
+}
+@media (max-width:480px){
+  .tagline{ font-size:14.5px; }
+}
+
+/* ---------- section chrome ---------- */
+section{ margin-bottom:64px; }
+.section-head{
+  display:flex; align-items:baseline; gap:12px;
+  margin-bottom:22px;
+  border-bottom:1px solid var(--glass);
+  padding-bottom:14px;
+}
+.section-num{
+  font-family:'IBM Plex Mono',monospace;
+  font-size:12px;
+  color:var(--sage);
+  letter-spacing:.08em;
+}
+.section-title{
+  font-family:'Inter',sans-serif;
+  font-weight:700;
+  font-size:22px;
+  margin:0;
+}
+.section-sub{
+  margin-left:auto;
+  font-size:12.5px;
+  color:var(--muted);
+}
+
+/* ---------- deck jars ---------- */
+.jars{
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  gap:20px;
+}
+@media (max-width:560px){ .jars{ grid-template-columns:1fr; } }
+
+.img-slot-wrap{ margin-top:24px; }
+.img-slot-label{
+  font-family:'IBM Plex Mono',monospace;
+  font-size:12px;
+  color:var(--sage-deep);
+  margin-bottom:10px;
+  letter-spacing:.04em;
+}
+.img-slot{
+  position:relative;
+  min-height:160px;
+  border:1.5px dashed var(--glass);
+  border-radius:14px;
+  background:var(--surface);
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  padding:16px;
+  outline:none;
+}
+body.is-editing .img-slot{ cursor:text; border-color:var(--sage); }
+.img-slot-empty{
+  color:var(--muted);
+  font-size:13px;
+  text-align:center;
+  line-height:1.6;
+}
+.img-slot-preview{
+  max-width:100%;
+  max-height:360px;
+  border-radius:8px;
+  display:block;
+}
+.img-slot-clear{ position:absolute; top:10px; right:10px; }
+
+.jar{
+  position:relative;
+  background:var(--surface);
+  border:1px solid var(--glass);
+  border-radius:4px 4px 16px 16px;
+  padding:24px 20px 20px;
+  transition:box-shadow .2s ease, transform .2s ease;
+}
+.jar::before{
+  content:"";
+  position:absolute; top:0; left:16px; right:16px; height:6px;
+  background:var(--sage);
+  border-radius:0 0 3px 3px;
+}
+.jar:hover{ box-shadow:0 8px 24px rgba(31,43,36,.08); transform:translateY(-2px); }
+.jar-lang{
+  font-family:'IBM Plex Mono',monospace;
+  font-size:11px;
+  letter-spacing:.1em;
+  color:var(--sage-deep);
+  text-transform:uppercase;
+}
+.jar-title{
+  font-family:'Inter',sans-serif;
+  font-weight:700;
+  font-size:18px;
+  margin:8px 0 4px;
+}
+.jar-meta{ font-size:12.5px; color:var(--muted); margin-bottom:14px; }
+.jar-actions{ display:flex; gap:10px; align-items:center; }
+.btn{
+  font-family:'Inter',sans-serif;
+  font-size:13px; font-weight:500;
+  border:none; cursor:pointer;
+  border-radius:20px;
+  padding:8px 16px;
+  background:var(--ink);
+  color:#fff;
+  text-decoration:none;
+  display:inline-flex; align-items:center; gap:6px;
+}
+.btn:hover{ background:var(--sage-deep); }
+.btn.ghost{
+  background:transparent; color:var(--muted);
+  border:1px solid var(--glass);
+}
+.btn.ghost:hover{ color:var(--ink); border-color:var(--sage); background:transparent; }
+
+/* ---------- drops (content updates) ---------- */
+.drop-form{
+  grid-template-columns:1.2fr 1.6fr 1fr auto;
+  gap:8px;
+  margin-bottom:24px;
+}
+@media (max-width:700px){ .drop-form{ grid-template-columns:1fr; } }
+.drop-form input{
+  font-family:'Inter',sans-serif;
+  font-size:13.5px;
+  padding:10px 12px;
+  border:1px solid var(--glass);
+  border-radius:8px;
+  background:var(--surface);
+  color:var(--ink);
+  width:100%;
+}
+.drop-form input:focus{ outline:2px solid var(--sage); outline-offset:1px; }
+.drop-form button{ white-space:nowrap; }
+
+.drop-list{ list-style:none; margin:0; padding:0; }
+.drop{
+  display:flex; gap:16px; align-items:flex-start;
+  padding:16px 0;
+  border-bottom:1px solid var(--glass);
+}
+.drop:last-child{ border-bottom:none; }
+.drip{ flex:none; margin-top:3px; }
+.drop-body{ flex:1; min-width:0; }
+.drop-date{
+  font-family:'IBM Plex Mono',monospace;
+  font-size:11.5px;
+  color:var(--sage-deep);
+}
+.drop-title{ font-weight:600; margin:2px 0 2px; }
+.drop-title a{ color:var(--ink); text-decoration:none; }
+.drop-title a:hover{ color:var(--sage-deep); text-decoration:underline; }
+.drop-note{ font-size:13px; color:var(--muted); }
+.drop-del{
+  flex:none; background:none; border:none; cursor:pointer;
+  color:var(--muted); font-size:12px; font-family:'IBM Plex Mono',monospace;
+}
+.drop-del:hover{ color:var(--peach); }
+
+/* ---------- agenda ---------- */
+.agenda-form{ gap:8px; margin-bottom:18px; }
+.agenda-form input{
+  flex:1; font-family:'Inter',sans-serif; font-size:13.5px;
+  padding:10px 12px; border:1px solid var(--glass); border-radius:8px;
+}
+.agenda-list{ list-style:none; margin:0; padding:0; }
+.agenda-item{
+  display:flex; align-items:flex-start; gap:12px;
+  padding:12px 0; border-bottom:1px solid var(--glass);
+}
+.agenda-item:last-child{ border-bottom:none; }
+.agenda-check{
+  flex:none; width:18px; height:18px; margin-top:2px;
+  border:1px solid var(--sage); border-radius:5px;
+  background:var(--surface); cursor:pointer;
+  display:flex; align-items:center; justify-content:center;
+}
+.agenda-check.done{ background:var(--sage); }
+.agenda-check.done::after{ content:"✓"; color:#fff; font-size:12px; }
+.agenda-text{ flex:1; font-size:14.5px; }
+.agenda-text.done{ color:var(--muted); text-decoration:line-through; }
+.agenda-del{ background:none; border:none; cursor:pointer; color:var(--muted); font-family:'IBM Plex Mono',monospace; font-size:12px; }
+.agenda-del:hover{ color:var(--peach); }
+
+footer{
+  font-size:12px; color:var(--muted);
+  border-top:1px solid var(--glass);
+  padding-top:20px;
+  display:flex; justify-content:space-between; flex-wrap:wrap; gap:8px;
+}
+
+.empty{ color:var(--muted); font-size:13.5px; padding:12px 0; }
+.loading{ color:var(--muted); font-size:13px; }
+
+.sr-only{ position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0,0,0,0); }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <div class="eyebrow">
+      <img src="data:image/png;base64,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" alt="sbedt logo" class="logo">
+      <div class="eyebrow-right">
+        <span id="todayDate"></span>
+        <button id="lockBtn" class="lock-btn" type="button">🔒 Edit</button>
+        <span id="pinRow" class="pin-row">
+          <input id="pinInput" type="password" placeholder="PIN" autocomplete="off">
+          <button id="pinSubmit" class="btn ghost" type="button" style="padding:5px 12px; font-size:11px;">확인</button>
+        </span>
+      </div>
+    </div>
+    <h1 id="boardTitle" contenteditable="false" spellcheck="false">Sungboon Editor Update Board</h1>
+    <p class="tagline">Brand decks, content updates, and next meeting agenda — all in one place.<br>This board updates in real time.</p>
+  </header>
+
+  <!-- ---------------- 01 Brand Decks ---------------- -->
+  <section>
+    <div class="section-head">
+      <span class="section-num">01</span>
+      <h2 class="section-title">Brand Introduction Decks</h2>
+      <span class="section-sub">Google Slides · EN / ES</span>
+    </div>
+    <div class="jars" id="jars">
+      <div class="loading">Loading decks…</div>
+    </div>
+    <div class="img-slot-wrap">
+      <div class="img-slot-label">Product / NPD Image <span class="edit-only" style="font-weight:400; color:var(--muted); font-size:11px;">— edit mode: click here then paste an image (Ctrl+V)</span></div>
+      <div id="productImgSlot" class="img-slot" tabindex="0">
+        <div class="img-slot-empty" id="imgSlotEmpty">No image yet<br><span class="edit-only">Click here, then paste an image (Ctrl+V)</span></div>
+        <img id="productImgPreview" class="img-slot-preview" style="display:none;" alt="Product image">
+        <button id="imgSlotClear" class="btn ghost edit-only img-slot-clear" type="button" style="display:none;">Remove image</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ---------------- 02 Content Drops ---------------- -->
+  <section>
+    <div class="section-head">
+      <span class="section-num">02</span>
+      <h2 class="section-title">Latest Drops</h2>
+      <span class="section-sub">Instagram &amp; content links</span>
+    </div>
+
+    <form class="drop-form" id="dropForm">
+      <input type="text" id="dropTitle" placeholder="제목 (예: Mommycare Sun Stick)" required>
+      <input type="url" id="dropUrl" placeholder="링크 URL" required>
+      <input type="text" id="dropNote" placeholder="메모 (선택)">
+      <button type="submit" class="btn">+ 추가</button>
+    </form>
+
+    <ul class="drop-list" id="dropList">
+      <li class="loading">Loading updates…</li>
+    </ul>
+  </section>
+
+  <!-- ---------------- 03 Meeting Agenda ---------------- -->
+  <section>
+    <div class="section-head">
+      <span class="section-num">03</span>
+      <h2 class="section-title">Next Meeting Agenda</h2>
+      <span class="section-sub">Discuss next week</span>
+    </div>
+
+    <form class="agenda-form" id="agendaForm">
+      <input type="text" id="agendaText" placeholder="안건 추가...">
+      <button type="submit" class="btn ghost">+ 추가</button>
+    </form>
+
+    <ul class="agenda-list" id="agendaList">
+      <li class="loading">Loading agenda…</li>
+    </ul>
+  </section>
+
+  <footer>
+    <span>Updates saved automatically · shared board</span>
+    <span id="saveStatus"></span>
+  </footer>
+
+</div>
+
+<script>
+const todayEl = document.getElementById('todayDate');
+todayEl.textContent = new Date().toLocaleDateString('en-US', { year:'numeric', month:'short', day:'numeric' });
+
+/* ---------------- Edit-mode gate (PIN) ---------------- */
+const EDIT_PIN = 'sbedt2026';
+let editMode = false;
+let currentDecks = null;
+let currentDrops = [];
+let currentAgenda = [];
+
+const lockBtn = document.getElementById('lockBtn');
+const pinRow = document.getElementById('pinRow');
+const pinInput = document.getElementById('pinInput');
+const pinSubmit = document.getElementById('pinSubmit');
+
+function applyEditModeUI(){
+  document.body.classList.toggle('is-editing', editMode);
+  lockBtn.textContent = editMode ? '🔓 Editing (click to lock)' : '🔒 Edit';
+  lockBtn.classList.toggle('is-unlocked', editMode);
+  titleEl.setAttribute('contenteditable', editMode ? 'true' : 'false');
+  if(currentDecks) renderDecks(currentDecks);
+  renderDrops(currentDrops);
+  renderAgenda(currentAgenda);
+  if(imgSlotClear){
+    const hasImage = productImgPreview && productImgPreview.style.display === 'block';
+    imgSlotClear.style.display = (editMode && hasImage) ? 'inline-flex' : 'none';
+  }
+}
+
+lockBtn.addEventListener('click', ()=>{
+  if(editMode){
+    editMode = false;
+    pinRow.classList.remove('is-open');
+    applyEditModeUI();
+    setStatus('잠김');
+  }else{
+    pinRow.classList.toggle('is-open');
+    if(pinRow.classList.contains('is-open')){
+      pinInput.value = '';
+      pinInput.focus();
+    }
+  }
+});
+
+function tryUnlock(){
+  if(pinInput.value === EDIT_PIN){
+    editMode = true;
+    pinRow.classList.remove('is-open');
+    pinInput.value = '';
+    applyEditModeUI();
+    setStatus('편집 모드 열림');
+  }else{
+    setStatus('PIN이 올바르지 않습니다');
+    pinInput.value = '';
+    pinInput.focus();
+  }
+}
+pinSubmit.addEventListener('click', tryUnlock);
+pinInput.addEventListener('keydown', (e)=>{ if(e.key === 'Enter') tryUnlock(); });
+
+function dropIcon(){
+  return `<svg class="drip" width="14" height="18" viewBox="0 0 14 18" fill="none" xmlns="http://www.w3.org/2000/svg">
+    <path d="M7 1C7 1 1.5 8.2 1.5 12C1.5 15.04 3.96 17.2 7 17.2C10.04 17.2 12.5 15.04 12.5 12C12.5 8.2 7 1 7 1Z" fill="#6E9280" opacity="0.85"/>
+  </svg>`;
+}
+
+function setStatus(msg){
+  const el = document.getElementById('saveStatus');
+  el.textContent = msg;
+  if(msg) setTimeout(()=>{ if(el.textContent===msg) el.textContent=''; }, 1800);
+}
+
+function escapeHtml(str){
+  const d = document.createElement('div');
+  d.textContent = str ?? '';
+  return d.innerHTML;
+}
+
+function safeUrl(u){
+  try{
+    const parsed = new URL(u);
+    if(['http:','https:'].includes(parsed.protocol)) return parsed.href;
+  }catch(e){}
+  return '#';
+}
+
+/* ---------------- Board title ---------------- */
+const titleEl = document.getElementById('boardTitle');
+(async function initTitle(){
+  try{
+    const res = await window.storage.get('board-title', true);
+    if(res && res.value) titleEl.textContent = res.value;
+  }catch(e){ /* no saved title yet, keep default */ }
+})();
+titleEl.addEventListener('blur', async ()=>{
+  try{
+    await window.storage.set('board-title', titleEl.textContent.trim(), true);
+    setStatus('제목 저장됨');
+  }catch(e){ setStatus('저장 실패'); }
+});
+
+/* ---------------- 01 Decks ---------------- */
+const DEFAULT_DECKS = {
+  en: { title:'Brand Introduction + NPD Plan (English)', url:'https://docs.google.com/presentation/d/1NhLGG53nhWhRnR4k1xEXmYP_3_zDWYGYL_AKSKO1KOU/edit?usp=sharing', date:'2026-07-10' },
+  es: { title:'Brand Introduction + NPD Plan (Español)', url:'https://docs.google.com/presentation/d/1-m-zGwTU69J5Vqy1GolYpPzyQkf-cVMqykg-rZCgZ5I/edit?usp=sharing', date:'2026-07-10' }
+};
+
+async function loadDecks(){
+  let decks = DEFAULT_DECKS;
+  try{
+    const res = await window.storage.get('decks', true);
+    if(res && res.value) decks = JSON.parse(res.value);
+  }catch(e){
+    // not saved yet — seed with defaults
+    try{ await window.storage.set('decks', JSON.stringify(DEFAULT_DECKS), true); }catch(e2){}
+  }
+  currentDecks = decks;
+  renderDecks(decks);
+}
+
+function renderDecks(decks){
+  const wrap = document.getElementById('jars');
+  wrap.innerHTML = '';
+  ['en','es'].forEach(lang=>{
+    const d = decks[lang];
+    if(!d) return;
+    const jar = document.createElement('div');
+    jar.className = 'jar';
+    jar.innerHTML = `
+      <div class="jar-lang">${lang}</div>
+      <div class="jar-title">${escapeHtml(d.title)}</div>
+      <div class="jar-meta">Updated ${escapeHtml(d.date || '')}</div>
+      <div class="jar-actions">
+        <a class="btn" href="${safeUrl(d.url)}" target="_blank" rel="noopener noreferrer">Open deck</a>
+      </div>
+      <div class="jar-edit">
+        <input type="text" class="deck-title-input" data-lang="${lang}" value="${escapeHtml(d.title)}" placeholder="덱 제목">
+        <input type="url" class="deck-url-input" data-lang="${lang}" value="${escapeHtml(d.url)}" placeholder="덱 URL">
+        <button class="btn ghost deck-save" data-lang="${lang}" type="button">Save link</button>
+      </div>
+    `;
+    wrap.appendChild(jar);
+  });
+  wrap.querySelectorAll('.deck-save').forEach(btn=>{
+    btn.addEventListener('click', ()=>saveDeckLink(btn.dataset.lang));
+  });
+}
+
+async function saveDeckLink(lang){
+  const titleInput = document.querySelector(`.deck-title-input[data-lang="${lang}"]`);
+  const urlInput = document.querySelector(`.deck-url-input[data-lang="${lang}"]`);
+  if(!titleInput || !urlInput) return;
+  const newUrl = urlInput.value.trim();
+  const newTitle = titleInput.value.trim();
+  if(!newUrl){ setStatus('URL을 입력해주세요'); return; }
+  try{
+    const res = await window.storage.get('decks', true);
+    const decks = res && res.value ? JSON.parse(res.value) : DEFAULT_DECKS;
+    decks[lang] = { title: newTitle || (decks[lang] && decks[lang].title) || '', url: newUrl, date: new Date().toISOString().slice(0,10) };
+    await window.storage.set('decks', JSON.stringify(decks), true);
+    currentDecks = decks;
+    renderDecks(decks);
+    setStatus('덱 링크 저장됨');
+  }catch(e){ setStatus('저장 실패'); }
+}
+
+/* ---------------- 02 Drops ---------------- */
+const DEFAULT_DROPS = [
+  { id:'d1', title:'Mommycare_Daiso(KR Dollar shop)_Suncare Cooling Pack', url:'https://www.instagram.com/reels/DVlIt-0E_4F/', date:'2026-07-10', note:'' },
+  { id:'d2', title:'Mommycare_Daiso(KR Dollar shop)_Sun Stick', url:'https://www.instagram.com/reels/DZ9luJ4TwDn/', date:'2026-07-10', note:'' }
+];
+
+async function loadDrops(){
+  let drops = DEFAULT_DROPS;
+  try{
+    const res = await window.storage.get('drops', true);
+    if(res && res.value) drops = JSON.parse(res.value);
+  }catch(e){
+    try{ await window.storage.set('drops', JSON.stringify(DEFAULT_DROPS), true); }catch(e2){}
+  }
+  currentDrops = drops;
+  renderDrops(drops);
+}
+
+function renderDrops(drops){
+  currentDrops = drops;
+  const list = document.getElementById('dropList');
+  list.innerHTML = '';
+  if(!drops.length){
+    list.innerHTML = '<li class="empty">아직 등록된 업데이트가 없습니다.</li>';
+    return;
+  }
+  drops.slice().reverse().forEach(d=>{
+    const li = document.createElement('li');
+    li.className = 'drop';
+    li.innerHTML = `
+      ${dropIcon()}
+      <div class="drop-body">
+        <div class="drop-date">${escapeHtml(d.date || '')}</div>
+        <div class="drop-title"><a href="${safeUrl(d.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(d.title)}</a></div>
+        ${d.note ? `<div class="drop-note">${escapeHtml(d.note)}</div>` : ''}
+      </div>
+      <button class="drop-del edit-only" data-id="${d.id}">delete</button>
+    `;
+    list.appendChild(li);
+  });
+  list.querySelectorAll('.drop-del').forEach(btn=>{
+    btn.addEventListener('click', ()=>deleteDrop(btn.dataset.id));
+  });
+}
+
+document.getElementById('dropForm').addEventListener('submit', async (e)=>{
+  e.preventDefault();
+  const title = document.getElementById('dropTitle').value.trim();
+  const url = document.getElementById('dropUrl').value.trim();
+  const note = document.getElementById('dropNote').value.trim();
+  if(!title || !url) return;
+  try{
+    const res = await window.storage.get('drops', true);
+    const drops = res && res.value ? JSON.parse(res.value) : [];
+    drops.push({ id:'d'+Date.now(), title, url, note, date:new Date().toISOString().slice(0,10) });
+    await window.storage.set('drops', JSON.stringify(drops), true);
+    renderDrops(drops);
+    e.target.reset();
+    setStatus('업데이트 추가됨');
+  }catch(err){ setStatus('저장 실패'); }
+});
+
+async function deleteDrop(id){
+  try{
+    const res = await window.storage.get('drops', true);
+    let drops = res && res.value ? JSON.parse(res.value) : [];
+    drops = drops.filter(d=>d.id !== id);
+    await window.storage.set('drops', JSON.stringify(drops), true);
+    renderDrops(drops);
+    setStatus('삭제됨');
+  }catch(e){ setStatus('삭제 실패'); }
+}
+
+/* ---------------- 03 Agenda ---------------- */
+const DEFAULT_AGENDA = [
+  { id:'a1', text:'Q3 & Q4 Major Campaigns and Events', done:false },
+  { id:'a2', text:'Toy Story Collaboration', done:false },
+  { id:'a3', text:'Retail Channel Expansion Plan', done:false }
+];
+
+async function loadAgenda(){
+  let agenda = DEFAULT_AGENDA;
+  try{
+    const res = await window.storage.get('agenda', true);
+    if(res && res.value) agenda = JSON.parse(res.value);
+  }catch(e){
+    try{ await window.storage.set('agenda', JSON.stringify(DEFAULT_AGENDA), true); }catch(e2){}
+  }
+  currentAgenda = agenda;
+  renderAgenda(agenda);
+}
+
+function renderAgenda(agenda){
+  currentAgenda = agenda;
+  const list = document.getElementById('agendaList');
+  list.innerHTML = '';
+  if(!agenda.length){
+    list.innerHTML = '<li class="empty">안건이 없습니다.</li>';
+    return;
+  }
+  agenda.forEach(item=>{
+    const li = document.createElement('li');
+    li.className = 'agenda-item';
+    li.innerHTML = `
+      <button class="agenda-check edit-only ${item.done?'done':''}" data-id="${item.id}" aria-label="toggle done"></button>
+      <div class="agenda-text ${item.done?'done':''}">${escapeHtml(item.text)}</div>
+      <button class="agenda-del edit-only" data-id="${item.id}">delete</button>
+    `;
+    list.appendChild(li);
+  });
+  list.querySelectorAll('.agenda-check').forEach(btn=>{
+    btn.addEventListener('click', ()=>toggleAgenda(btn.dataset.id));
+  });
+  list.querySelectorAll('.agenda-del').forEach(btn=>{
+    btn.addEventListener('click', ()=>deleteAgenda(btn.dataset.id));
+  });
+}
+
+document.getElementById('agendaForm').addEventListener('submit', async (e)=>{
+  e.preventDefault();
+  const text = document.getElementById('agendaText').value.trim();
+  if(!text) return;
+  try{
+    const res = await window.storage.get('agenda', true);
+    const agenda = res && res.value ? JSON.parse(res.value) : [];
+    agenda.push({ id:'a'+Date.now(), text, done:false });
+    await window.storage.set('agenda', JSON.stringify(agenda), true);
+    renderAgenda(agenda);
+    e.target.reset();
+    setStatus('안건 추가됨');
+  }catch(err){ setStatus('저장 실패'); }
+});
+
+async function toggleAgenda(id){
+  try{
+    const res = await window.storage.get('agenda', true);
+    const agenda = res && res.value ? JSON.parse(res.value) : [];
+    const item = agenda.find(a=>a.id===id);
+    if(item) item.done = !item.done;
+    await window.storage.set('agenda', JSON.stringify(agenda), true);
+    renderAgenda(agenda);
+  }catch(e){ setStatus('저장 실패'); }
+}
+
+async function deleteAgenda(id){
+  try{
+    const res = await window.storage.get('agenda', true);
+    let agenda = res && res.value ? JSON.parse(res.value) : [];
+    agenda = agenda.filter(a=>a.id !== id);
+    await window.storage.set('agenda', JSON.stringify(agenda), true);
+    renderAgenda(agenda);
+    setStatus('삭제됨');
+  }catch(e){ setStatus('삭제 실패'); }
+}
+
+/* ---------------- Product / NPD image slot ---------------- */
+const productImgSlot = document.getElementById('productImgSlot');
+const productImgPreview = document.getElementById('productImgPreview');
+const imgSlotEmpty = document.getElementById('imgSlotEmpty');
+const imgSlotClear = document.getElementById('imgSlotClear');
+
+function renderProductImage(dataUrl){
+  if(dataUrl){
+    productImgPreview.src = dataUrl;
+    productImgPreview.style.display = 'block';
+    imgSlotEmpty.style.display = 'none';
+    imgSlotClear.style.display = editMode ? 'inline-flex' : 'none';
+  }else{
+    productImgPreview.style.display = 'none';
+    productImgPreview.removeAttribute('src');
+    imgSlotEmpty.style.display = 'block';
+    imgSlotClear.style.display = 'none';
+  }
+}
+
+async function loadProductImage(){
+  try{
+    const res = await window.storage.get('product-image', true);
+    renderProductImage(res && res.value ? res.value : null);
+  }catch(e){
+    renderProductImage(null);
+  }
+}
+
+document.addEventListener('paste', async (e)=>{
+  if(!editMode) return;
+  const items = (e.clipboardData || window.clipboardData) ? (e.clipboardData || window.clipboardData).items : null;
+  if(!items) return;
+  for(const item of items){
+    if(item.type && item.type.indexOf('image') !== -1){
+      const blob = item.getAsFile();
+      if(!blob) continue;
+      const reader = new FileReader();
+      reader.onload = async (ev)=>{
+        const dataUrl = ev.target.result;
+        try{
+          await window.storage.set('product-image', dataUrl, true);
+          renderProductImage(dataUrl);
+          setStatus('이미지 저장됨');
+        }catch(err){
+          setStatus('이미지 저장 실패 (용량이 너무 클 수 있어요)');
+        }
+      };
+      reader.readAsDataURL(blob);
+      e.preventDefault();
+      break;
+    }
+  }
+});
+
+imgSlotClear.addEventListener('click', async ()=>{
+  try{
+    await window.storage.delete('product-image', true);
+  }catch(e){ /* ignore */ }
+  renderProductImage(null);
+  setStatus('이미지 삭제됨');
+});
+
+loadProductImage();
+
+/* ---------------- init ---------------- */
+loadDecks();
+loadDrops();
+loadAgenda();
+</script>
+</body>
+</html>
